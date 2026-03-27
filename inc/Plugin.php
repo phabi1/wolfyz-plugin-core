@@ -1,0 +1,53 @@
+<?php
+
+namespace Wolf\Core;
+
+class Plugin
+{
+    private static $_container;
+
+    public function run()
+    {
+        add_action('plugins_loaded', [$this, 'boot'], 0);
+
+        add_action('init', [$this, 'init']);
+    }
+
+    public function init()
+    {
+        $admin = new Admin();
+        $admin->setup();
+
+        $api = new Api();
+        $api->setup();
+    }
+
+    public function boot()
+    {
+        if (!file_exists(__DIR__ . '/../cache/services.php')) {
+            $plugins = get_option('active_plugins', []);
+            $definitions = [];
+            foreach ($plugins as $plugin) {
+                $folder = dirname($plugin);
+                if (file_exists(WP_PLUGIN_DIR . '/' . $folder . '/config/services.php')) {
+                    $pluginDefinition = include_once WP_PLUGIN_DIR . '/' . $folder . '/config/services.php';
+                    if (is_array($pluginDefinition)) {
+                        $definitions = array_merge($definitions, $pluginDefinition);
+                    }
+                }
+            }
+
+            file_put_contents(__DIR__ . '/../cache/services.php', '<?php return ' . var_export($definitions, true) . ';');
+        }
+
+        $definitions = require __DIR__ . '/../cache/services.php';
+
+        $container = new Di\Container($definitions);
+        self::$_container = $container;
+    }
+
+    public static function getContainer()
+    {
+        return self::$_container;
+    }
+}

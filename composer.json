@@ -1,0 +1,15 @@
+{
+    "name": "wolf/core",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Wolf\\Core\\": "inc/"
+        }
+    },
+    "authors": [
+        {
+            "name": "phabi1"
+        }
+    ],
+    "require": {}
+}

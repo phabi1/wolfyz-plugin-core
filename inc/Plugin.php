@@ -11,6 +11,8 @@ class Plugin
         add_action('plugins_loaded', [$this, 'boot'], 0);
 
         add_action('init', [$this, 'init']);
+
+        add_action('phpmailer_init', [$this, 'configureMailer']);
     }
 
     public function init()
@@ -44,6 +46,28 @@ class Plugin
 
         $container = new Di\Container($definitions);
         self::$_container = $container;
+    }
+
+    public function configureMailer($phpmailer)
+    {
+        $host = getenv('MAIL_HOST') ?: 'smtp.example.com';
+        $port = (int)(getenv('MAIL_PORT') ?: 587);
+        $username = getenv('MAIL_USERNAME') ?: '';
+        $password = getenv('MAIL_PASSWORD') ?: '';
+        $secure = getenv('MAIL_ENCRYPTION') ?: '';
+
+        $auth = $username && $password;
+
+        $phpmailer->isSMTP();
+        $phpmailer->Host = $host;
+        $phpmailer->SMTPAuth = $auth;
+        if ($auth) {
+            $phpmailer->Username = $username;
+            $phpmailer->Password = $password;
+        }
+        $phpmailer->SMTPSecure = $secure ?: false;
+        $phpmailer->SMTPAutoTLS = $secure ? true : false;
+        $phpmailer->Port = $port;
     }
 
     public static function getContainer()

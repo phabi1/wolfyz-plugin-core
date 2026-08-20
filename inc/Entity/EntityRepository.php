@@ -20,17 +20,17 @@ class EntityRepository implements EntityRepositoryInterface
         return $this->definition; // Implementation for fetching the entity definition
     }
 
-    public function findById($id)
+    public function findById($id): \stdClass|null
     {
         return $this->findOne(['id' => ['eq' => $id]]); // Implementation for fetching a single item by ID based on the definition
     }
 
-    public function findByIds(array $ids)
+    public function findByIds(array $ids): array
     {
         return $this->find(['id' => ['in' => $ids]]); // Implementation for fetching multiple items by an array of IDs based on the definition
     }
 
-    public function findOne($filters = [])
+    public function findOne($filters = []): \stdClass|null
     {
         $options = [
             'limit' => 1
@@ -39,7 +39,7 @@ class EntityRepository implements EntityRepositoryInterface
         return count($results) > 0 ? $results[0] : null;
     }
 
-    public function find($filters = [], $options = [])
+    public function find($filters = [], $options = []): array
     {
         $options = array_merge([
             'offset' => null,
@@ -69,7 +69,7 @@ class EntityRepository implements EntityRepositoryInterface
         }, $res);
     }
 
-    public function count($filters = [])
+    public function count($filters = []): int
     {
         $sql = $this->db->createQuery()
             ->select('COUNT(*)', 'count')
@@ -81,14 +81,14 @@ class EntityRepository implements EntityRepositoryInterface
         return (int) $this->db->value($sql);
     }
 
-    public function insert($obj)
+    public function insert($obj): \stdClass
     {
         $data = $this->serialize($obj);
         $id = $this->db->insert($this->definition['table'], $data); // Implementation for creating a new item based on the definition and provided data
         return $this->findById($id);
     }
 
-    public function update($id, $obj)
+    public function update($id, $obj): \stdClass
     {
         $data = $this->serialize($obj);
 
@@ -111,10 +111,19 @@ class EntityRepository implements EntityRepositoryInterface
                     if ($fieldDef['type'] === Field::TYPE_JSON) {
                         $value = json_encode($value);
                     } else if ($fieldDef['type'] === Field::TYPE_DATETIME && $value) {
+                        if (!is_int($value)) {
+                            throw new \InvalidArgumentException("Expected integer timestamp for field '{$field}', got " . gettype($value));
+                        }
                         $value = date('Y-m-d H:i:s', $value);
                     } else if ($fieldDef['type'] === Field::TYPE_DATE && $value) {
+                        if (!is_int($value)) {
+                            throw new \InvalidArgumentException("Expected integer timestamp for field '{$field}', got " . gettype($value));
+                        }
                         $value = date('Y-m-d', $value);
                     } else if ($fieldDef['type'] === Field::TYPE_TIME && $value) {
+                        if (!is_int($value)) {
+                            throw new \InvalidArgumentException("Expected integer timestamp for field '{$field}', got " . gettype($value));
+                        }
                         $value = date('H:i:s', $value);
                     } else if ($fieldDef['type'] === Field::TYPE_BOOLEAN) {
                         $value = $value ? 1 : 0;
@@ -128,7 +137,7 @@ class EntityRepository implements EntityRepositoryInterface
         return $data;
     }
 
-    public function unserialize($data)
+    public function unserialize($data): \stdClass
     {
         $obj = $data;
         if (isset($this->definition['fields'])) {

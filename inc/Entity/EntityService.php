@@ -335,6 +335,9 @@ class EntityService implements EntityServiceInterface
                     $item->$name = isset($relatedItemsById[$relatedId]) ? $relatedItemsById[$relatedId] : null;
                 } else if ($relationType === Relation::TYPE_ONE_TO_MANY) {
                     $item->{$name} = [];
+                    if (empty($item->$prop)) {
+                        continue;
+                    }
                     foreach (array_unique(explode(',', $item->$prop)) as $relatedId) {
                         if (isset($relatedItemsById[$relatedId])) {
                             $item->{$name}[] = $relatedItemsById[$relatedId];

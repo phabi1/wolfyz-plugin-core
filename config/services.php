@@ -4,6 +4,9 @@ return [
     'wolf.db' => [
         'factory' => [\Wolf\Core\Db\DbFactory::class, 'create']
     ],
+    'wolf.mail' => [
+        'class' => \Wolf\Mail\MailService::class
+    ],
     'wolf.rest.routes' => [
         'class' => \Wolf\Core\Rest\Routes::class
     ],
@@ -22,5 +25,8 @@ return [
     ],
     'wolf.helper.string' => [
         'class' => \Wolf\Core\Helper\StringHelper::class
+    ],
+    'wolf.helper.date' => [
+        'class' => \Wolf\Core\Helper\DateHelper::class
     ],
 ];

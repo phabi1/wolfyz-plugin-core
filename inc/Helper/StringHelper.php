@@ -19,11 +19,21 @@ class StringHelper
 
     public function slug(string $string): string
     {
-        $slug = remove_accents( $string, 'fr_FR' );
+        $slug = remove_accents($string, 'fr_FR');
 
         $slug = strtolower(trim($slug));
-        
+
         $slug = preg_replace('/[^a-z0-9-]+/', '-', $slug);
         return $slug;
+    }
+
+    public function startsWith(string $string, string $start): bool
+    {
+        return substr($string, 0, strlen($start)) === $start;
+    }
+
+    public function endsWith(string $string, string $end): bool
+    {
+        return substr($string, -strlen($end)) === $end;
     }
 }

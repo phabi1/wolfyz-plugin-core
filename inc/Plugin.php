@@ -13,6 +13,7 @@ class Plugin
         add_action('init', [$this, 'init']);
 
         add_action('phpmailer_init', [$this, 'configureMailer']);
+        add_action('wp_mail_failed', [$this, 'handleMailFailure']);
     }
 
     public function init()
@@ -68,6 +69,11 @@ class Plugin
         $phpmailer->SMTPSecure = $secure ?: false;
         $phpmailer->SMTPAutoTLS = $secure ? true : false;
         $phpmailer->Port = $port;
+    }
+
+    public function handleMailFailure($wp_error)
+    {
+        var_dump('Mail failed: ' . $wp_error->get_error_message());
     }
 
     public static function getContainer()

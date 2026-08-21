@@ -77,7 +77,7 @@ class EntityService implements EntityServiceInterface
             }
         }
 
-        if (is_array($definition['relations'])) {
+        if ($this->hasRelations($definition)) {
             foreach ($definition['relations'] as $name => $relation) {
                 $relationDefinition = $this->entityManager->getRepository($relation['target_entity'])->getDefinition();
                 $relationAlias = $this->aliasMap->getAlias($relation['target_entity']);
@@ -144,7 +144,7 @@ class EntityService implements EntityServiceInterface
             }
         }
 
-        if ($definition['relations']) {
+        if ($this->hasRelations($definition)) {
             foreach ($definition['relations'] as $name => $relation) {
                 $relationDefinition = $this->entityManager->getRepository($relation['target_entity'])->getDefinition();
                 $relationAlias = $this->aliasMap->getAlias($relation['target_entity']);
@@ -266,7 +266,7 @@ class EntityService implements EntityServiceInterface
 
         $relationFields = [];
 
-        if (is_array($definition['relations'])) {
+        if ($this->hasRelations($definition)) {
             foreach ($definition['relations'] as $name => $relation) {
                 $relationFields[] = $name;
                 $relationDefinition = $this->entityManager->getRepository($relation['target_entity'])->getDefinition();
@@ -300,10 +300,14 @@ class EntityService implements EntityServiceInterface
         return $rows; // Implementation for fetching a list of items by their IDs based on the definition
     }
 
+    private function hasRelations($definition)
+    {
+        return isset($definition['relations']) && is_array($definition['relations']) && !empty($definition['relations']);
+    }
 
     private function loadRelations(&$items, $definition)
     {
-        if (!\is_array($definition['relations'])) {
+        if (!$this->hasRelations($definition)) {
             return;
         }
         foreach ($definition['relations'] as $name => $relation) {

@@ -5,7 +5,7 @@ return [
         'factory' => [\Wolf\Core\Db\DbFactory::class, 'create']
     ],
     'wolf.mail' => [
-        'class' => \Wolf\Mail\MailService::class
+        'class' => \Wolf\Core\Mail\MailService::class
     ],
     'wolf.rest.routes' => [
         'class' => \Wolf\Core\Rest\Routes::class

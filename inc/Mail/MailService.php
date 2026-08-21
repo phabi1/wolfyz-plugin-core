@@ -1,7 +1,6 @@
 <?php
 
-
-namespace Wolf\Mail;
+namespace Wolf\Core\Mail;
 
 class MailService
 {

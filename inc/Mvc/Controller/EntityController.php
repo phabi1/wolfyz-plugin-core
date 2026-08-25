@@ -2,7 +2,6 @@
 
 namespace Wolf\Core\Mvc\Controller;
 
-use Wolf\Core\Entity\Definition\Relation;
 use \WP_REST_Request;
 use Wolf\Core\Entity\EntityService;
 
@@ -34,12 +33,13 @@ class EntityController extends AbstractController
             $page = null;
             $size = null;
         }
-        $entities = $entityService->items($filters, $page, $size, $sort, $order);
+
+        $entities = $entityService->items($filters, $page, $size, $sort, $order, $fields);
 
         $total = $entityService->count($filters);
 
         return [
-            'items' => $this->serializeCollection($entities, $fields),
+            'items' => $this->serializeCollection($entities),
             'total' => $total,
             'page' => $page,
             'size' => $size
@@ -51,12 +51,12 @@ class EntityController extends AbstractController
         $id = $this->getIdentifierValue($request);
         $fields = $this->extractFieldsFromRequest($request);
 
-        $entity = $this->getEntityService()->item($id);
+        $entity = $this->getEntityService()->item($id, $fields);
 
         if (!$entity) {
             throw new \Exception("Entity with ID {$id} not found.");
         }
-        $item = $this->serializeItem($entity, $fields);
+        $item = $this->serializeItem($entity);
 
         return $item;
     }
@@ -68,7 +68,7 @@ class EntityController extends AbstractController
         $fields = $this->extractFieldsFromRequest($request);
 
         $entity = $this->getEntityService()->create($data);
-        return $this->serializeItem($entity, $fields);
+        return $this->serializeItem($entity);
     }
 
     public function updateAction($request)
@@ -80,7 +80,7 @@ class EntityController extends AbstractController
         $data = $this->prepareDataFromRequest($body, $request);
 
         $entity = $this->getEntityService()->update($id, $data);
-        return $this->serializeItem($entity, $fields);
+        return $this->serializeItem($entity);
     }
 
     public function deleteAction($request)
@@ -99,7 +99,7 @@ class EntityController extends AbstractController
             $createdItems[] = $this->getEntityService()->create($data);
         }
         $fields = $this->extractFieldsFromRequest($request);
-        return $this->serializeCollection($createdItems, $fields);
+        return $this->serializeCollection($createdItems);
     }
 
     public function bulkUpdateAction($request)
@@ -115,7 +115,7 @@ class EntityController extends AbstractController
             $updatedItems[] = $this->getEntityService()->update($id, $data);
         }
         $fields = $this->extractFieldsFromRequest($request);
-        return $this->serializeCollection($updatedItems, $fields);
+        return $this->serializeCollection($updatedItems);
     }
 
     public function bulkDeleteAction($request)
@@ -201,11 +201,11 @@ class EntityController extends AbstractController
         return $data;
     }
 
-    protected function serializeCollection($entities, array $fields = [])
+    protected function serializeCollection($entities)
     {
         // This method can be overridden in the child controller to customize collection serialization
-        return array_map(function ($entity) use ($fields) {
-            return $this->serializeItem($entity, $fields);
+        return array_map(function ($entity) {
+            return $this->serializeItem($entity);
         }, $entities);
     }
 
@@ -214,7 +214,9 @@ class EntityController extends AbstractController
         $data = [];
         $definition = $this->getEntityService()->getDefinition();
         foreach ($definition['fields'] as $name => $field) {
-            $data[$name] = $entity->$name;
+            if (isset($entity->$name)) {
+                $data[$name] = $entity->$name;
+            }
         }
         if (isset($definition['relations'])) {
             foreach ($definition['relations'] as $name => $relation) {
@@ -232,19 +234,9 @@ class EntityController extends AbstractController
         if (!$fieldsParam) {
             return [];
         }
-        $paths = array_map('trim', explode(',', $fieldsParam));
-        $fields = [];
-        foreach ($paths as $path) {
-            $parts = explode('.', $path);
-            if (count($parts) === 1) {
-                $fields[$parts[0]] = true;
-            } elseif (count($parts) === 2) {
-                $fields[$parts[0]] = [
-                    $parts[1] => true
-                ];
-            }
-        }
-        return $fields;
+        return array_filter(array_map('trim', explode(',', $fieldsParam)), function ($field) {
+            return !empty($field);
+        });
     }
 
 }

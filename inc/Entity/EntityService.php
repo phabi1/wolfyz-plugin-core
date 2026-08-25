@@ -48,7 +48,7 @@ class EntityService implements EntityServiceInterface
         return $this->getRepository()->getDefinition(); // Implementation for fetching the entity definition from the repository
     }
 
-    public function items($filters = [], $page = 1, $size = 10, $sort = null, $order = 'asc')
+    public function items($filters = [], $page = 1, $size = 10, $sort = null, $order = 'asc', array $fields = [])
     {
         $options = [
             'offset' => ($page - 1) * $size,
@@ -114,12 +114,12 @@ class EntityService implements EntityServiceInterface
 
         $ids = array_column($result, 'id');
 
-        return $this->loadByIds($ids); // Implementation for fetching a list of items based on the definition, provided filters, pagination, and sorting
+        return $this->loadByIds($ids, $fields); // Implementation for fetching a list of items based on the definition, provided filters, pagination, and sorting
     }
 
-    public function item($id)
+    public function item($id, array $fields = [])
     {
-        $result = $this->loadByIds([$id]);
+        $result = $this->loadByIds([$id], $fields);
         return count($result) > 0 ? $result[0] : null;
     }
 
@@ -240,17 +240,25 @@ class EntityService implements EntityServiceInterface
         }
     }
 
-    protected function loadById($id)
+    protected function loadById($id, array $fields = [])
     {
-        $result = $this->loadByIds([$id]);
+        $result = $this->loadByIds([$id], $fields);
         return count($result) > 0 ? $result[0] : null;
     }
 
-    protected function loadByIds($ids)
+    /**
+     * Load entities by ids with optional fields and relations.
+     * @param mixed $ids
+     * @param array $fields
+     * @return array
+     */
+    protected function loadByIds($ids, array $fields = [])
     {
         if (empty($ids)) {
             return [];
         }
+
+        $byPassFields = empty($fields);
 
         $db = $this->entityManager->getDb();
         $query = $db->createQuery();
@@ -259,6 +267,9 @@ class EntityService implements EntityServiceInterface
         $query->from($definition['table'], $alias);
 
         foreach ($definition['fields'] as $fieldName => $fieldDef) {
+            if (!$byPassFields && !in_array($fieldName, $fields)) {
+                continue; // Skip fields not in the requested list
+            }
             $query->select($alias . '.' . $fieldName);
         }
 
@@ -268,6 +279,11 @@ class EntityService implements EntityServiceInterface
 
         if ($this->hasRelations($definition)) {
             foreach ($definition['relations'] as $name => $relation) {
+
+                if (!$byPassFields && !in_array($name, $fields)) {
+                    continue; // Skip relations not in the requested list
+                }
+
                 $relationFields[] = $name;
                 $relationDefinition = $this->entityManager->getRepository($relation['target_entity'])->getDefinition();
                 $relationAlias = $this->aliasMap->getAlias($relation['target_entity']);
@@ -334,21 +350,18 @@ class EntityService implements EntityServiceInterface
             }
 
             foreach ($items as $item) {
+                if (empty($item->$prop)) {
+                    continue;
+                }
+                $relatedIds = array_unique(explode(',', $item->$prop));
                 if ($relationType === Relation::TYPE_ONE_TO_ONE) {
-                    $relatedId = $item->$prop;
+                    $relatedId = $relatedIds[0] ?? null;
                     $item->$name = isset($relatedItemsById[$relatedId]) ? $relatedItemsById[$relatedId] : null;
                 } else if ($relationType === Relation::TYPE_ONE_TO_MANY) {
-                    $item->{$name} = [];
-                    if (empty($item->$prop)) {
-                        continue;
-                    }
-                    foreach (array_unique(explode(',', $item->$prop)) as $relatedId) {
-                        if (isset($relatedItemsById[$relatedId])) {
-                            $item->{$name}[] = $relatedItemsById[$relatedId];
-                        }
-                    }
+                    $item->{$name} = array_map(function ($relatedId) use ($relatedItemsById) {
+                        return $relatedItemsById[$relatedId] ?? null;
+                    }, $relatedIds);
                 }
-
             }
         }
     }

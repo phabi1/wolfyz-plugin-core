@@ -6,9 +6,9 @@ interface EntityServiceInterface
 {
     public function getDefinition();
     
-    public function items(array $filters = [], $page = 1, $size = 10, $sort = null, $order = 'asc');
+    public function items(array $filters = [], $page = 1, $size = 10, $sort = null, $order = 'asc', array $fields = []);
 
-    public function item($id);
+    public function item($id, array $fields = []);
 
     public function create($data);
 

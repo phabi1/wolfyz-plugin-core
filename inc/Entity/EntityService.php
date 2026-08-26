@@ -300,9 +300,17 @@ class EntityService implements EntityServiceInterface
         $query->groupBy($alias . '.id');
 
         $result = $db->rows($query);
+        $items = array_reduce($result, function ($carry, $item) {
+            $carry[$item->id] = $item;
+            return $carry;
+        }, []);
 
         $rows = [];
-        foreach ($result as $line) {
+        foreach ($ids as $id) {
+            $line = $items[$id] ?? null;
+            if (!$line) {
+                continue; // Skip if the item is not found
+            }
             $row = $this->getRepository()->unserialize($line);
             foreach ($relationFields as $relationField) {
                 $row->{$relationField . '_ids'} = $line->{$relationField . '_ids'};

@@ -148,10 +148,10 @@ class EntityRepository implements EntityRepositoryInterface
                     if ($fieldDef['type'] === Field::TYPE_JSON && $value) {
                         $value = json_decode($value);
                     } else if ($fieldDef['type'] === Field::TYPE_DATETIME && $value) {
-                        list($year, $month, $day) = explode('-', $value);
-                        $value = mktime(0, 0, 0, (int)$month, (int)$day, (int)$year);
-                    } else if ($fieldDef['type'] === Field::TYPE_DATE && $value) {
                         $value = strtotime($value);
+                    } else if ($fieldDef['type'] === Field::TYPE_DATE && $value) {
+                        list($year, $month, $day) = explode('-', $value);
+                        $value = mktime(0, 0, 0, (int) $month, (int) $day, (int) $year);
                     } else if ($fieldDef['type'] === Field::TYPE_TIME && $value) {
                         $value = strtotime($value);
                     } else if ($fieldDef['type'] === Field::TYPE_INTEGER) {

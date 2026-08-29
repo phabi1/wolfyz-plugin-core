@@ -17,6 +17,11 @@ class Db
         $this->_handler->hide_errors();
     }
 
+    public function getHandler()
+    {
+        return $this->_handler;
+    }
+
     public function createQuery()
     {
         return new Query($this->_handler);
@@ -120,9 +125,9 @@ class Db
             $message = 'Unknown database error.';
         }
         if (str_contains($message, 'Duplicate entry')) {
-            throw new DuplicateEntryException($message);
+            throw new DuplicateEntryException($message, $this->_handler->last_query);
         }
-        throw new DbException($message);
+        throw new DbException($message, $this->_handler->last_query);
     }
 
 }

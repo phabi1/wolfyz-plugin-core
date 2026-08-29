@@ -2,7 +2,6 @@
 
 namespace Wolf\Core\Db;
 
-
 class Expr implements DbAwareInterface
 {
     use DbAwareTrait;
@@ -12,10 +11,8 @@ class Expr implements DbAwareInterface
         'in' => Expr\In::class,
         'and' => Expr\AndX::class,
         'or' => Expr\OrX::class,
-        'gt' => Expr\Gt::class,
-        'gte' => Expr\Gte::class,
-        'lt' => Expr\Lt::class,
-        'lte' => Expr\Lte::class,
+        'gt' => Expr\MoreThan::class,
+        'lt' => Expr\LessThan::class,
         'like' => Expr\Like::class,
     ];
 

@@ -4,8 +4,8 @@ namespace Wolf\Core\Db\Exception;
 
 class DuplicateEntryException extends DbException
 {
-    public function __construct(string $message = "", int $code = 0, ?\Throwable $previous = null)
+    public function __construct(string $message = "", string $query = "")
     {
-        parent::__construct($message, $code, $previous);
+        parent::__construct($message, $query);
     }
 }

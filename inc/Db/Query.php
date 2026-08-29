@@ -14,6 +14,8 @@ class Query
 
     private $_joins = [];
 
+    private $_having = [];
+
     private $_limit;
 
     private $_offset;
@@ -73,6 +75,12 @@ class Query
         return $this;
     }
 
+    public function having($having)
+    {
+        $this->_having[] = $having;
+        return $this;
+    }
+
     public function where($where)
     {
         $this->_where[] = $where;
@@ -117,6 +125,15 @@ class Query
 
         if (!empty($this->_groupBy)) {
             $sql .= ' GROUP BY ' . implode(', ', $this->_groupBy);
+        }
+        
+        if (!empty($this->_having)) {
+            $sql .= ' HAVING ' . implode(' AND ', array_map(function ($h) {
+                if ($h instanceof Expr\ExprInterface) {
+                    return $h->build();
+                }
+                return (string) $h;
+            }, $this->_having));
         }
 
         if (!empty($this->_order)) {

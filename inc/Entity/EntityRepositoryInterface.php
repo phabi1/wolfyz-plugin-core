@@ -2,6 +2,8 @@
 
 namespace Wolf\Core\Entity;
 
+use Wolf\Core\Db\Query;
+
 interface EntityRepositoryInterface
 {
     public function getDefinition();

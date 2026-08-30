@@ -27,7 +27,7 @@ class Container
         }
 
         $service = $this->create($name);
-        if ($this->definition[$name]['shared'] ?? false) {
+        if (!isset($this->definition[$name]['shared']) || $this->definition[$name]['shared'] === true) {
             $this->services[$name] = $service;
         }
         return $service;

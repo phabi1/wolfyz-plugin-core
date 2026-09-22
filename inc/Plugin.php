@@ -12,15 +12,12 @@ class Plugin
 
         add_action('init', [$this, 'init']);
 
-        add_action('phpmailer_init', [$this, 'configureMailer']);
-        add_action('wp_mail_failed', [$this, 'handleMailFailure']);
+        //add_action('phpmailer_init', [$this, 'configureMailer']);
+        //add_action('wp_mail_failed', [$this, 'handleMailFailure']);
     }
 
     public function init()
     {
-        $admin = new Admin();
-        $admin->setup();
-
         $api = new Api();
         $api->setup();
     }

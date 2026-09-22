@@ -19,6 +19,6 @@ class Eq implements ExprInterface, DbAwareInterface
 
     function build()
     {
-        return $this->field . ' = ' . $this->db->quote($this->value);
+        return $this->field . ' = ' . $this->db->escape($this->value);
     }
 }

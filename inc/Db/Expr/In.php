@@ -2,10 +2,14 @@
 
 namespace Wolf\Core\Db\Expr;
 
+use Wolf\Core\Db\DbAwareInterface;
+use Wolf\Core\Db\DbAwareTrait;
 use Wolf\Core\Db\Query;
 
-class In implements ExprInterface
+class In implements ExprInterface, DbAwareInterface
 {
+    use DbAwareTrait;
+    
     private $field;
     private $values;
 
@@ -24,7 +28,7 @@ class In implements ExprInterface
         if ($this->values instanceof Query) {
             return $this->field . ' IN (' . $this->values->build() . ') ';
         } else {
-            return $this->field . ' IN (' . implode(', ', $this->values) . ') ';
+            return $this->field . ' IN (' . implode(', ', $this->db->escape($this->values)) . ') ';
         }
     }
 }

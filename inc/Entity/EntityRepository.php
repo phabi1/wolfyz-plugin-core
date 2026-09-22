@@ -2,20 +2,28 @@
 
 namespace Wolf\Core\Entity;
 
+use Wolf\Core\Db\Db;
+use Wolf\Core\Db\Exception\DuplicateEntryException;
+use Wolf\Core\Entity\Definition\Definition;
 use Wolf\Core\Entity\Definition\Field;
+use Wolf\Core\Entity\Exception\DuplicateEntityException;
 
 class EntityRepository implements EntityRepositoryInterface
 {
-    protected $db;
-    protected $definition;
+    protected Db $db;
+    protected Definition $definition;
 
-    public function __construct($db, $definition)
+    public function setDb(Db $db)
     {
         $this->db = $db;
+    }
+
+    public function setDefinition(Definition $definition)
+    {
         $this->definition = $definition;
     }
 
-    public function getDefinition()
+    public function getDefinition(): Definition
     {
         return $this->definition; // Implementation for fetching the entity definition
     }
@@ -50,7 +58,7 @@ class EntityRepository implements EntityRepositoryInterface
 
         $sql = $this->db->createQuery()->from($this->definition['table']);
 
-        // Apply filters to the query based on the provided filters and definition
+        // Wolfly filters to the query based on the provided filters and definition
         $this->applyFiltersToSql($filters, $sql);
 
         if ($options['sort']) {
@@ -75,7 +83,7 @@ class EntityRepository implements EntityRepositoryInterface
             ->select('COUNT(*)', 'count')
             ->from($this->definition['table']);
 
-        // Apply filters to the query based on the provided filters and definition
+        // Wolfly filters to the query based on the provided filters and definition
         $this->applyFiltersToSql($filters, $sql);
 
         return (int) $this->db->value($sql);
@@ -84,7 +92,28 @@ class EntityRepository implements EntityRepositoryInterface
     public function insert($obj): \stdClass
     {
         $data = $this->serialize($obj);
-        $id = $this->db->insert($this->definition['table'], $data); // Implementation for creating a new item based on the definition and provided data
+
+        foreach ($this->definition->getFields() as $field) {
+            if ($field->isNullable() && !isset($data[$field->getName()])) {
+                $data[$field->getName()] = null;
+            }
+        }
+
+        if (isset($this->definition['fields']['created_at']) && !isset($data['created_at'])) {
+            $data['created_at'] = date('Y-m-d H:i:s');
+        }
+
+
+        if (isset($this->definition['fields']['updated_at']) && !isset($data['updated_at'])) {
+            $data['updated_at'] = date('Y-m-d H:i:s');
+        }
+
+        try {
+            $id = $this->db->insert($this->definition['table'], $data); // Implementation for creating a new item based on the definition and provided data
+        } catch (DuplicateEntryException $e) {
+            throw new DuplicateEntityException($this->getDefinition()->getName());
+        }
+
         return $this->findById($id);
     }
 
@@ -92,13 +121,25 @@ class EntityRepository implements EntityRepositoryInterface
     {
         $data = $this->serialize($obj);
 
-        $this->db->update($this->definition['table'], $data, ['id' => $id]); // Implementation for updating an existing item identified by ID with the provided data
+        if (isset($this->definition['fields']['updated_at']) && !isset($data['updated_at'])) {
+            $data['updated_at'] = date('Y-m-d H:i:s');
+        }
+
+        $this->db->update($this->definition['table'], $data, $this->db->expr()->eq('id', $id)); // Implementation for updating an existing item identified by ID with the provided data
         return $this->findById($id);
     }
 
     public function delete($id)
     {
-        $this->db->delete($this->definition['table'], ['id' => $id]); // Implementation for deleting an item identified by ID
+        $this->db->delete($this->definition['table'], $this->db->expr()->eq('id', $id)); // Implementation for deleting an item identified by ID
+    }
+
+    public function deleteBy($filters = [])
+    {
+        $result = $this->find($filters);
+        foreach ($result as $item) {
+            $this->db->delete($this->definition['table'], $this->db->expr()->eq('id', $item->id));
+        }
     }
 
     protected function serialize($obj)
@@ -108,7 +149,9 @@ class EntityRepository implements EntityRepositoryInterface
             foreach ($this->definition['fields'] as $field => $fieldDef) {
                 if (isset($obj[$field])) {
                     $value = $obj[$field];
-                    if ($fieldDef['type'] === Field::TYPE_JSON) {
+                    if ($fieldDef['type'] === Field::TYPE_ARRAY) {
+                        $value = implode(',', $value);
+                    } else if ($fieldDef['type'] === Field::TYPE_JSON) {
                         $value = json_encode($value);
                     } else if ($fieldDef['type'] === Field::TYPE_DATETIME && $value) {
                         if (!is_int($value)) {
@@ -145,7 +188,9 @@ class EntityRepository implements EntityRepositoryInterface
             foreach ($this->definition['fields'] as $field => $fieldDef) {
                 if (isset($data->$field)) {
                     $value = $data->$field;
-                    if ($fieldDef['type'] === Field::TYPE_JSON && $value) {
+                    if ($fieldDef['type'] === Field::TYPE_ARRAY) {
+                        $value = $value ? explode(',', $value) : [];
+                    } else if ($fieldDef['type'] === Field::TYPE_JSON && $value) {
                         $value = json_decode($value);
                     } else if ($fieldDef['type'] === Field::TYPE_DATETIME && $value) {
                         $value = strtotime($value);

@@ -41,7 +41,7 @@ class Query
 
     public function from($table, $alias = null)
     {
-        $this->_from = $this->_handler->prefix . ($table) . ($alias ? ' AS ' . $alias : '');
+        $this->_from = ($table) . ($alias ? ' AS ' . $alias : '');
         return $this;
     }
 

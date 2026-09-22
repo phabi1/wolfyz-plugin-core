@@ -2,11 +2,14 @@
 
 namespace Wolf\Core\Entity;
 
-use Wolf\Core\Db\Query;
+use Wolf\Core\Db\Db;
+use Wolf\Core\Entity\Definition\Definition;
 
 interface EntityRepositoryInterface
 {
-    public function getDefinition();
+    public function setDb(Db $db);
+    public function setDefinition(Definition $definition);
+    public function getDefinition(): Definition;
 
     public function findById($id): \stdClass|null;
 
@@ -23,4 +26,6 @@ interface EntityRepositoryInterface
     public function update($id, $data): \stdClass;
 
     public function delete($id);
+
+    public function deleteBy($filters = []);
 }

@@ -70,6 +70,9 @@ class Container
             $service = new $class(...$resolvedArgs);
         } else if (isset($definition['factory'])) {
             $factory = $definition['factory'];
+            if (!is_callable($factory)) {
+                throw new \RuntimeException('The factory of service "' . $name . '" must be callable');
+            }
             $args = isset($definition['arguments']) ? $definition['arguments'] : array();
             $resolvedArgs = $this->resolveArguments($args);
             $service = call_user_func_array($factory, $resolvedArgs);

@@ -4,6 +4,7 @@ namespace Wolf\Core\Db;
 
 use Wolf\Core\Db\Exception\DuplicateEntryException;
 use Wolf\Core\Db\Exception\DbException;
+use Wolf\Core\Db\Expr\ExprInterface;
 
 class Db
 {
@@ -14,7 +15,6 @@ class Db
     public function __construct($handler)
     {
         $this->_handler = $handler;
-        $this->_handler->hide_errors();
     }
 
     public function getHandler()
@@ -35,9 +35,21 @@ class Db
         }
         return $this->_expr;
     }
-    public function quote($value)
+
+    public function escape(mixed $value): mixed
     {
-        return $this->_handler->prepare('%s', $value);
+        if ($value === null) {
+            return 'NULL';
+        }
+        if (is_string($value)) {
+            return $this->_handler->escape($value);
+        }
+        return $value;
+    }
+
+    public function quote(string $field): string
+    {
+        return '`' . $field . '`';
     }
 
     public function beginTransaction()
@@ -60,10 +72,7 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
-        $res = $this->_handler->get_results($sql);
-        if ($res === false) {
-            $this->handleError();
-        }
+        $res = $this->_handler->fetchAll($sql);
         return $res;
     }
 
@@ -72,10 +81,7 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
-        $res = $this->_handler->get_row($sql);
-        if ($res === false) {
-            $this->handleError();
-        }
+        $res = $this->_handler->fetchRow($sql);
         return $res;
     }
 
@@ -84,50 +90,94 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
-        $res = $this->_handler->get_var($sql);
-        if ($res === false) {
-            $this->handleError();
-        }
+        $res = $this->_handler->fetchValue($sql);
         return $res;
     }
 
     public function insert($table, $data)
     {
-        $res = $this->_handler->insert($this->_handler->prefix . $table, $data);
-        if ($res === false) {
-            $this->handleError();
+        $keys = array_map(function ($field) {
+            return $this->quote($field);
+        }, array_keys($data));
+
+        $values = array_map(function ($value) {
+            return $this->escape($value);
+        }, array_values($data));
+
+        $sql = 'INSERT INTO ' . $this->quote($this->_handler->prefix . $table) . '(' . implode(',', $keys) . ') VALUES (' . implode(',', $values) . ')';
+
+        try {
+            $this->_handler->execute($sql);
+        } catch (\Exception $e) {
+            $this->handleError($e);
         }
-        return $this->_handler->insert_id;
+        return $this->_handler->insertId();
     }
 
-    public function update($table, $data, array $where)
+    public function update($table, $data, string|ExprInterface $where)
     {
-        $res = $this->_handler->update($this->_handler->prefix . $table, $data, $where);
-        if ($res === false) {
-            $this->handleError();
+        $keys = array_map(function ($field) {
+            return $this->quote($field);
+        }, array_keys($data));
+        $values = array_map(function ($value) {
+            return $this->escape($value);
+        }, array_values($data));
+
+
+
+        $sql = 'UPDATE ' . $this->quote($this->_handler->prefix . $table) . ' SET ';
+        $sets = [];
+        foreach ($keys as $i => $key) {
+            $sets[] = $key . '=' . $values[$i];
         }
-        return $res;
+        $sql .= implode(',', $sets);
+
+        if ($where) {
+            if ($where instanceof ExprInterface) {
+                $sql .= ' WHERE ' . $where->build();
+            } elseif (is_string($where) && $where !== '') {
+                $sql .= ' WHERE ' . $where;
+            }
+        }
+
+        try {
+            $res = $this->_handler->execute($sql);
+            return $res;
+        } catch (\Exception $e) {
+            $this->handleError($e);
+        }
     }
 
-    public function delete($table, array $where)
+    public function delete($table, string|ExprInterface $where)
     {
-        $res = $this->_handler->delete($this->_handler->prefix . $table, $where);
-        if ($res === false) {
-            $this->handleError();
+        $sql = 'DELETE FROM ' . $this->quote($this->_handler->prefix . $table);
+        if ($where) {
+            if ($where instanceof ExprInterface) {
+                $sql .= ' WHERE ' . $where->build();
+            } elseif (is_string($where) && $where !== '') {
+                $sql .= ' WHERE ' . $where;
+            }
         }
-        return $res;
+
+        try {
+            $res = $this->_handler->execute($sql);
+            return $res;
+        } catch (\Exception $e) {
+            $this->handleError($e);
+        }
     }
 
-    private function handleError()
+    private function handleError($e)
     {
-        $message = $this->_handler->last_error;
+        $error = $this->_handler->lastError();
+        $message = $error[2] ?? null;
         if (!$message) {
             $message = 'Unknown database error.';
         }
         if (str_contains($message, 'Duplicate entry')) {
-            throw new DuplicateEntryException($message, $this->_handler->last_query);
+            throw new DuplicateEntryException($message, $this->_handler->lastQuery());
         }
-        throw new DbException($message, $this->_handler->last_query);
+        throw new DbException($message, $this->_handler->lastQuery());
     }
 
 }

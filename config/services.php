@@ -17,8 +17,12 @@ return [
         'class' => \Wolf\Core\Entity\EntityManager::class,
         'arguments' => [
             '@wolf.entity.definition',
-            '@wolf.db'
+            '@wolf.db',
+            '@wolf.entity.repository'
         ]
+    ],
+    'wolf.entity.repository' => [
+        'class' => \Wolf\Core\Entity\EntityRepositoryLocator::class,
     ],
     'wolf.use_case_bus' => [
         'class' => \Wolf\Core\UseCase\UseCaseBus::class

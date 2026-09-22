@@ -1,0 +1,27 @@
+<?php
+
+namespace Wolf\Core\Entity;
+
+use Wolf\Core\Di\Locator;
+
+class EntityRepositoryLocator extends Locator
+{
+    public function __construct()
+    {
+        parent::__construct('entity.repository');
+    }
+
+    public function get(string $id): mixed
+    {
+        if ($id === '') {
+            $repository = new EntityRepository();
+        } else if ($this->has($id)) {
+            $repository = parent::get($id);
+        } else if (class_exists($id)) {
+            $repository = new $id();
+        } else {
+            $repository = new EntityRepository();
+        }
+        return $repository;
+    }
+}

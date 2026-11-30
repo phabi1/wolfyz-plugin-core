@@ -27,11 +27,6 @@ return [
     'wolf.use-case.bus' => [
         'class' => \Wolf\Core\UseCase\UseCaseBus::class
     ],
-    // Former id, still used by the plugins not redeployed since the rename
-    // (wolf-events, wolf-gallery): remove once they all use wolf.use-case.bus
-    'wolf.use_case_bus' => [
-        'class' => \Wolf\Core\UseCase\UseCaseBus::class
-    ],
     'wolf.helper.string' => [
         'class' => \Wolf\Core\Helper\StringHelper::class
     ],

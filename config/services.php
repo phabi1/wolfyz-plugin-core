@@ -24,7 +24,7 @@ return [
     'wolf.entity.repository' => [
         'class' => \Wolf\Core\Entity\EntityRepositoryLocator::class,
     ],
-    'wolf.use_case_bus' => [
+    'wolf.use-case.bus' => [
         'class' => \Wolf\Core\UseCase\UseCaseBus::class
     ],
     'wolf.helper.string' => [

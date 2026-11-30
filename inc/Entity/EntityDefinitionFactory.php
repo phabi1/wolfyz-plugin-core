@@ -14,8 +14,9 @@ class EntityDefinitionFactory
             $plugins = get_option('active_plugins', []);
             foreach ($plugins as $plugin) {
                 $folder = dirname($plugin);
-                if (file_exists(WOLF_PLUGIN_DIR . '/' . $folder . '/config/entities.php')) {
-                    $pluginDefinition = include_once WOLF_PLUGIN_DIR . '/' . $folder . '/config/entities.php';
+                $file = WP_PLUGIN_DIR . '/' . $folder . '/config/entities.php';
+                if (file_exists($file)) {
+                    $pluginDefinition = include_once $file;
                     if (is_array($pluginDefinition)) {
                         $definitions = array_merge($definitions, $pluginDefinition);
                     }

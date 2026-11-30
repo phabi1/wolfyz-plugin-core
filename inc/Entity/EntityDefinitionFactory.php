@@ -16,7 +16,15 @@ class EntityDefinitionFactory
                 $folder = dirname($plugin);
                 $file = WP_PLUGIN_DIR . '/' . $folder . '/config/entities.php';
                 if (file_exists($file)) {
-                    $pluginDefinition = include_once $file;
+                    // A broken definition file (e.g. a class missing from a
+                    // plugin not fully deployed) only loses its entities,
+                    // instead of failing every page that uses entities
+                    try {
+                        $pluginDefinition = include_once $file;
+                    } catch (\Throwable $e) {
+                        error_log(sprintf('[wolf] Entities of %s ignored: %s', $folder, $e->getMessage()));
+                        continue;
+                    }
                     if (is_array($pluginDefinition)) {
                         $definitions = array_merge($definitions, $pluginDefinition);
                     }

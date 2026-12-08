@@ -72,6 +72,9 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
+        
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
+
         $res = $this->_handler->fetchAll($sql);
         return $res;
     }
@@ -81,6 +84,7 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
         $res = $this->_handler->fetchRow($sql);
         return $res;
     }
@@ -90,6 +94,7 @@ class Db
         if ($sql instanceof Query) {
             $sql = $sql->build();
         }
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
         $res = $this->_handler->fetchValue($sql);
         return $res;
     }
@@ -104,7 +109,8 @@ class Db
             return $this->escape($value);
         }, array_values($data));
 
-        $sql = 'INSERT INTO ' . $this->quote($this->_handler->prefix . $table) . '(' . implode(',', $keys) . ') VALUES (' . implode(',', $values) . ')';
+        $sql = 'INSERT INTO {prefix}' . $table . '(' . implode(',', $keys) . ') VALUES (' . implode(',', $values) . ')';
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
 
         try {
             $this->_handler->execute($sql);
@@ -125,7 +131,8 @@ class Db
 
 
 
-        $sql = 'UPDATE ' . $this->quote($this->_handler->prefix . $table) . ' SET ';
+        $sql = 'UPDATE {prefix}' . $table . ' SET ';
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
         $sets = [];
         foreach ($keys as $i => $key) {
             $sets[] = $key . '=' . $values[$i];
@@ -150,7 +157,7 @@ class Db
 
     public function delete($table, string|ExprInterface $where)
     {
-        $sql = 'DELETE FROM ' . $this->quote($this->_handler->prefix . $table);
+        $sql = 'DELETE FROM {prefix}' . $table;
         if ($where) {
             if ($where instanceof ExprInterface) {
                 $sql .= ' WHERE ' . $where->build();
@@ -158,6 +165,7 @@ class Db
                 $sql .= ' WHERE ' . $where;
             }
         }
+        $sql = str_replace('{prefix}', $this->_handler->prefix, $sql);
 
         try {
             $res = $this->_handler->execute($sql);

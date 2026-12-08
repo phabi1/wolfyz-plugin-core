@@ -15,7 +15,7 @@ interface EntityRepositoryInterface
 
     public function findByIds(array $ids): array;
 
-    public function find($filters = []): array;
+    public function find($filters = [], array $options = []): array;
 
     public function count($filters = []): int;
 

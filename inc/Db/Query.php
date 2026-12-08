@@ -71,7 +71,7 @@ class Query
 
     private function _join($type, $table, $alias, $condition)
     {
-        $this->_joins[] = $type . ' ' . $this->_handler->prefix . ($table) . ' AS ' . $alias . ' ON ' . $condition;
+        $this->_joins[] = $type . ' {prefix}' . $table . ' AS ' . $alias . ' ON ' . $condition;
         return $this;
     }
 
@@ -110,7 +110,7 @@ class Query
 
     public function build()
     {
-        $sql = 'SELECT ' . (!empty($this->_select) ? implode(', ', $this->_select) : '*') . ' FROM ' . $this->_from;
+        $sql = 'SELECT ' . (!empty($this->_select) ? implode(', ', $this->_select) : '*') . ' FROM {prefix}' . $this->_from;
         if (!empty($this->_joins)) {
             $sql .= ' ' . implode(' ', $this->_joins);
         }

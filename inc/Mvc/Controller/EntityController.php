@@ -34,7 +34,7 @@ class EntityController extends AbstractController
             $size = null;
         }
 
-        $entities = $entityService->items($filters, $page, $size, $sort, $order, $fields);
+        $entities = $entityService->items($filters, $page, $size, $sort, $fields);
 
         $total = $entityService->count($filters);
 
